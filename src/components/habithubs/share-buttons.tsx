@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { Habit } from "@/lib/habit-engine";
 
 function shareText(habit: Habit): string {
-  return `${habit.title} — عادت شماره ${habit.id} در HabitHub`;
+  return `${habit.title} — عادت شماره ${habit.id} در HabitHubs`;
 }
 
 export function ShareButtons({ habit }: { habit: Habit }) {

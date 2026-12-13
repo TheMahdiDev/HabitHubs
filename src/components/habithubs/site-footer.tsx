@@ -63,7 +63,7 @@ export function SiteFooter() {
         </div>
 
         <p className="text-xs text-muted-foreground/60">
-          HabitHub © ۲۰۲۶ — عادت امروز، تغییر فردا
+          HabitHubs © ۲۰۲۶ — عادت امروز، تغییر فردا
         </p>
       </div>
     </footer>

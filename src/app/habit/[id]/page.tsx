@@ -10,11 +10,12 @@ import {
   Hash,
 } from "lucide-react";
 import { TOTAL_HABITS, getHabit, similarHabits } from "@/lib/habit-engine";
-import { HabitCard } from "@/components/habithub/habit-card";
-import { RandomHabitButton } from "@/components/habithub/random-habit-button";
-import { ProgressTracker } from "@/components/habithub/progress-tracker";
-import { ShareButtons } from "@/components/habithub/share-buttons";
-import { CategoryIcon, categoryColor } from "@/components/habithub/category-icon";
+import { HabitCard } from "@/components/habithubs/habit-card";
+import { RandomHabitButton } from "@/components/habithubs/random-habit-button";
+import { ProgressTracker } from "@/components/habithubs/progress-tracker";
+import { ShareButtons } from "@/components/habithubs/share-buttons";
+import { ShareImageDialog } from "@/components/habithubs/share-image-dialog";
+import { CategoryIcon, categoryColor } from "@/components/habithubs/category-icon";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn, faNum } from "@/lib/utils";
@@ -49,7 +50,7 @@ export async function generateMetadata({
     title: `${habit.title} — عادت شماره ${faNum(habit.id)}`,
     description: `${habit.description} ${habit.benefit}`,
     openGraph: {
-      title: `${habit.title} | HabitHub`,
+      title: `${habit.title} | HabitHubs`,
       description: habit.description,
       type: "website",
     },
@@ -181,6 +182,7 @@ export default async function HabitPage({
               پیشرفت خودشان را شروع کنند.
             </p>
             <ShareButtons habit={habit} />
+            <ShareImageDialog habit={habit} />
           </CardContent>
         </Card>
       </div>

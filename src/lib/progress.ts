@@ -7,7 +7,10 @@
 
 import { useSyncExternalStore } from "react";
 
-const STORAGE_KEY = "habithub:progress:v1";
+const STORAGE_KEY = "habithubs:progress:v1";
+// کلید قدیمی از پیش از تغییر نام به HabitHubs؛ یک‌بار مهاجرت می‌شود
+// (به‌صورت دو قطعه نوشته شده تا replace های گسترده روی «habithub:progress» این را هم تغییر ندهند)
+const LEGACY_STORAGE_KEY = "habithub" + ":progress:v1";
 
 export interface HabitProgress {
   s: string; // تاریخ شروع (YYYY-MM-DD)
@@ -25,7 +28,17 @@ function readStore(): ProgressStore {
   if (cache) return cache;
   if (typeof window === "undefined") return {};
   try {
-    cache = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}") as ProgressStore;
+    let raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw === null) {
+      // مهاجرت یک‌باره از کلید قدیمی؛ پیشرفت کاربر حفظ می‌شود
+      const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy !== null) {
+        window.localStorage.setItem(STORAGE_KEY, legacy);
+        window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+        raw = legacy;
+      }
+    }
+    cache = JSON.parse(raw ?? "{}") as ProgressStore;
   } catch {
     cache = {};
   }
@@ -36,7 +49,7 @@ function writeStore(next: ProgressStore) {
   cache = next;
   if (typeof window !== "undefined") {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    window.dispatchEvent(new Event("habithub:progress"));
+    window.dispatchEvent(new Event("habithubs:progress"));
   }
   listeners.forEach((l) => l());
 }
@@ -51,11 +64,11 @@ function subscribe(listener: () => void) {
   };
   const onCustom = () => listener();
   window.addEventListener("storage", onStorage);
-  window.addEventListener("habithub:progress", onCustom);
+  window.addEventListener("habithubs:progress", onCustom);
   return () => {
     listeners.delete(listener);
     window.removeEventListener("storage", onStorage);
-    window.removeEventListener("habithub:progress", onCustom);
+    window.removeEventListener("habithubs:progress", onCustom);
   };
 }
 

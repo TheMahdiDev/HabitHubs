@@ -21,10 +21,10 @@ import {
   findHabitId,
   categoryPairRange,
 } from "@/lib/habit-engine";
-import { HabitCard } from "@/components/habithub/habit-card";
-import { RandomHabitButton } from "@/components/habithub/random-habit-button";
-import { AnimatedCounter } from "@/components/habithub/animated-counter";
-import { CategoryIcon, categoryColor } from "@/components/habithub/category-icon";
+import { HabitCard } from "@/components/habithubs/habit-card";
+import { RandomHabitButton } from "@/components/habithubs/random-habit-button";
+import { AnimatedCounter } from "@/components/habithubs/animated-counter";
+import { CategoryIcon, categoryColor } from "@/components/habithubs/category-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

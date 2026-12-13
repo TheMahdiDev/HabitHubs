@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Vazirmatn } from "next/font/google";
 import "./globals.css";
-import { SiteHeader } from "@/components/habithub/site-header";
-import { SiteFooter } from "@/components/habithub/site-footer";
+import { SiteHeader } from "@/components/habithubs/site-header";
+import { SiteFooter } from "@/components/habithubs/site-footer";
 import { Toaster } from "@/components/ui/sonner";
 
 const vazir = Vazirmatn({
@@ -13,8 +13,8 @@ const vazir = Vazirmatn({
 
 export const metadata: Metadata = {
   title: {
-    default: "HabitHub — یک میلیون عادت برای توسعه فردی",
-    template: "%s | HabitHub",
+    default: "HabitHubs — یک میلیون عادت برای توسعه فردی",
+    template: "%s | HabitHubs",
   },
   description:
     "۱٬۰۰۰٬۰۰۰ عادت متمایز برای رشد و توسعه فردی؛ عادتت را انتخاب کن، هر روز انجامش بده و پیشرفتت را با لینک اختصاصی به اشتراک بگذار.",

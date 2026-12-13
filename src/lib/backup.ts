@@ -27,7 +27,7 @@ export class BackupParseError extends Error {}
 /** ساخت رشته‌ی JSON پشتیبان از فروشگاه فعلی */
 export function buildBackupJson(store: ProgressStore): string {
   const payload = {
-    app: "habithub",
+    app: "habithubs",
     version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
     habits: store,
@@ -72,8 +72,12 @@ export function parseBackup(text: string): ParsedBackup {
     habitsRaw = obj.habits;
     version = typeof obj.version === "number" ? obj.version : null;
     exportedAt = typeof obj.exportedAt === "string" ? obj.exportedAt : null;
-    if (typeof obj.app === "string" && obj.app !== "habithub") {
-      throw new BackupParseError("این فایل پشتیبان HabitHub نیست.");
+    if (
+      typeof obj.app === "string" &&
+      obj.app !== "habithubs" &&
+      obj.app !== "habithub" // پذیرش فایل‌های قدیمی از پیش از تغییر نام
+    ) {
+      throw new BackupParseError("این فایل پشتیبان HabitHubs نیست.");
     }
     if (version !== null && version > BACKUP_VERSION) {
       throw new BackupParseError("نسخه‌ی فایل پشتیبان از نسخه‌ی برنامه جدیدتر است.");
@@ -144,5 +148,5 @@ export function applyBackup(
 export function backupFileName(): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `habithub-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+  return `habithubs-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
 }

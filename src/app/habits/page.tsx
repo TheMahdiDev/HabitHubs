@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 import { CATEGORIES } from "@/lib/habit-data";
 import { listCategoryHabits, categoryPairRange, TOTAL_HABITS, PAIR_COUNT } from "@/lib/habit-engine";
-import { HabitCard } from "@/components/habithub/habit-card";
-import { CategoryIcon, categoryColor } from "@/components/habithub/category-icon";
-import { RandomHabitButton } from "@/components/habithub/random-habit-button";
+import { HabitCard } from "@/components/habithubs/habit-card";
+import { CategoryIcon, categoryColor } from "@/components/habithubs/category-icon";
+import { RandomHabitButton } from "@/components/habithubs/random-habit-button";
 import { Badge } from "@/components/ui/badge";
 import { cn, faNum } from "@/lib/utils";
 

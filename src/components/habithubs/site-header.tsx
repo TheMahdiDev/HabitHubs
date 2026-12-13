@@ -27,7 +27,7 @@ export function SiteHeader() {
             <Repeat className="size-5" strokeWidth={2.5} />
           </span>
           <span className="text-lg font-extrabold tracking-tight">
-            Habit<span className="gradient-text">Hub</span>
+            Habit<span className="gradient-text">Hubs</span>
           </span>
         </Link>
 
