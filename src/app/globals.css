@@ -1,0 +1,91 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.75rem;
+  --background: oklch(0.13 0.025 265);
+  --foreground: oklch(0.96 0.005 260);
+  --card: oklch(0.17 0.028 265);
+  --card-foreground: oklch(0.96 0.005 260);
+  --popover: oklch(0.16 0.028 265);
+  --popover-foreground: oklch(0.96 0.005 260);
+  --primary: oklch(0.76 0.17 163);
+  --primary-foreground: oklch(0.15 0.03 165);
+  --secondary: oklch(0.22 0.035 265);
+  --secondary-foreground: oklch(0.92 0.01 260);
+  --muted: oklch(0.21 0.03 265);
+  --muted-foreground: oklch(0.68 0.02 260);
+  --accent: oklch(0.24 0.04 265);
+  --accent-foreground: oklch(0.95 0.01 260);
+  --destructive: oklch(0.62 0.21 25);
+  --destructive-foreground: oklch(0.98 0.005 260);
+  --border: oklch(0.26 0.03 265);
+  --input: oklch(0.26 0.03 265);
+  --ring: oklch(0.76 0.17 163);
+  --chart-1: oklch(0.76 0.17 163);
+  --chart-2: oklch(0.68 0.16 300);
+  --chart-3: oklch(0.72 0.15 230);
+  --chart-4: oklch(0.78 0.16 90);
+  --chart-5: oklch(0.68 0.2 350);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-vazir), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01";
+  }
+  ::selection {
+    @apply bg-primary/30;
+  }
+}
+
+@layer utilities {
+  .gradient-text {
+    @apply bg-gradient-to-l from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent;
+  }
+  .glass {
+    @apply border-white/10 bg-white/5 backdrop-blur-md;
+  }
+  .grid-bg {
+    background-image:
+      linear-gradient(to left, oklch(1 0 0 / 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(1 0 0 / 0.035) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, black 35%, transparent 75%);
+  }
+  .glow-primary {
+    box-shadow: 0 0 60px -12px oklch(0.76 0.17 163 / 0.45);
+  }
+}
