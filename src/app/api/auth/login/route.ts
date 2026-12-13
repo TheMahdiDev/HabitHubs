@@ -15,9 +15,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "نام یا رمز عبور درست نیست." }, { status: 400 });
   }
   const display = name.trim();
-  const user = getUser(display.toLowerCase());
+  const user = await getUser(display.toLowerCase());
   if (!user || !verifyPassword(password, user.salt, user.hash)) {
     return NextResponse.json({ error: "نام یا رمز عبور درست نیست." }, { status: 401 });
   }
-  return NextResponse.json({ token: signToken(display), name: user.name });
+  return NextResponse.json({ token: await signToken(display), name: user.name });
 }

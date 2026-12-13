@@ -1,21 +1,15 @@
 import Link from "next/link";
-import { ArrowLeft, Clock, CalendarClock } from "lucide-react";
+import { ArrowLeft, Layers, MoveLeft } from "lucide-react";
 import type { Habit } from "@/lib/habit-engine";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CategoryIcon, categoryColor } from "./category-icon";
 import { cn, faNum } from "@/lib/utils";
 
-const DIFFICULTY_STYLES = [
-  "",
-  "bg-green-500/15 text-green-300 border-green-500/30",
-  "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  "bg-rose-500/15 text-rose-300 border-rose-500/30",
-];
-
 export function HabitCard({ habit, showId = true }: { habit: Habit; showId?: boolean }) {
   const color = categoryColor(habit.category.color);
+  const first = habit.levels[0];
+  const last = habit.levels[habit.levels.length - 1];
 
   return (
     <Link href={`/habit/${habit.id}`} className="group block">
@@ -31,14 +25,10 @@ export function HabitCard({ habit, showId = true }: { habit: Habit; showId?: boo
               <CategoryIcon icon={habit.category.icon} className="size-3.5" />
               {habit.category.name}
             </Badge>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <Badge variant="outline" className="border-white/10 bg-white/5 text-muted-foreground">
-                {faNum(habit.levels.length)} سطح
-              </Badge>
-              <Badge variant="outline" className={DIFFICULTY_STYLES[habit.difficulty.level]}>
-                {habit.difficulty.label}
-              </Badge>
-            </div>
+            <Badge variant="outline" className="gap-1 border-white/10 bg-white/5 text-muted-foreground">
+              <Layers className="size-3" />
+              {faNum(habit.levels.length)} سطح
+            </Badge>
           </div>
 
           <h3 className="text-base font-bold leading-8 text-foreground transition-colors group-hover:text-primary">
@@ -49,14 +39,13 @@ export function HabitCard({ habit, showId = true }: { habit: Habit; showId?: boo
             {habit.summary}
           </p>
 
-          <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Clock className="size-3.5" />
-              {habit.frequency}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span className="rounded-lg border border-white/10 bg-white/5 px-1.5 py-0.5 font-medium">
+              {first.measure}
             </span>
-            <span className="inline-flex items-center gap-1">
-              <CalendarClock className="size-3.5" />
-              {habit.time}
+            <MoveLeft className="size-3" />
+            <span className="rounded-lg border border-white/10 bg-white/5 px-1.5 py-0.5 font-medium">
+              {last.measure}
             </span>
           </div>
 

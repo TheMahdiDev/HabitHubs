@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { CalendarCheck, ChevronLeft, Flame, Trash2, Trophy } from "lucide-react";
-import { getHabit, TOTAL_HABITS } from "@/lib/habit-engine";
-import { useProgress, computeStreak, todayStr } from "@/lib/progress";
+import { CalendarCheck, ChevronLeft, Flame, Layers, Trash2, Trophy } from "lucide-react";
+import { getHabit, TOTAL_HABITS, LEVEL_REQUIRED_DAYS } from "@/lib/habit-engine";
+import { DURATIONS } from "@/lib/habit-data";
+import { useProgress, computeStreak, todayStr, DEFAULT_SCHEDULE } from "@/lib/progress";
 import { CategoryIcon, categoryColor } from "@/components/habithubs/category-icon";
 import { BackupControls } from "@/components/habithubs/backup-controls";
 import { Button } from "@/components/ui/button";
@@ -44,8 +45,8 @@ export default function MyHabitsPage() {
         <div>
           <h1 className="text-2xl font-extrabold sm:text-3xl">عادت‌های من</h1>
           <p className="mt-2 text-sm leading-7 text-muted-foreground">
-            پیشرفت تو، فقط روی همین مرورگر؛ هیچ‌جا فرستاده نمی‌شود. با «خروجی گرفتن» ازش نسخه‌ی
-            پشتیبان نگه دار و هر وقت خواستی با «بازیابی پشتیبان» برگردون.
+            با ورود به حساب، پیشرفتت روی همه‌ی دستگاه‌هایت همگام می‌شود؛ بدون حساب فقط در همین
+            مرورگر می‌ماند. با «خروجی گرفتن» هم می‌توانی ازش فایل پشتیبان نگه داری.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -67,8 +68,8 @@ export default function MyHabitsPage() {
             </span>
             <h2 className="text-lg font-bold">هنوز عادتی شروع نکردی</h2>
             <p className="max-w-md text-sm leading-7 text-muted-foreground">
-              یک عادت پیدا کن و دکمه «انجامش دادم» را بزن؛ همین‌جا زنجیره‌ات ساخته می‌شود.
-              {faNum(TOTAL_HABITS)} گزینه منتظر توست.
+              یک عادت پیدا کن و دکمه «انجامش دادم» را بزن؛ از سطح ۱ شروع می‌کنی و با کامل شدن
+              هر سطح، سطح بعدی باز می‌شود. {faNum(TOTAL_HABITS)} عادت منتظر توست.
             </p>
             <div className="flex gap-3">
               <Button asChild>
@@ -110,10 +111,17 @@ export default function MyHabitsPage() {
               const color = categoryColor(habit.category.color);
               const doneToday = progress.d.includes(today);
               const streak = computeStreak(progress.d);
-              const unbounded = habit.durationDays > 1000;
-              const pct = unbounded
+              const lvl = Math.min(progress.lvl, habit.levels.length - 1);
+              const level = habit.levels[lvl];
+              const isLast = lvl >= habit.levels.length - 1;
+              const levelPct = isLast
+                ? 100
+                : Math.min(100, Math.round((progress.llog.length / LEVEL_REQUIRED_DAYS) * 100));
+              const challengeDays = DURATIONS[progress.sch?.[2] ?? DEFAULT_SCHEDULE[2]]?.d ?? 30;
+              const unbounded = challengeDays > 1000;
+              const challengePct = unbounded
                 ? Math.min(100, progress.d.length * 10)
-                : Math.min(100, Math.round((progress.d.length / habit.durationDays) * 100));
+                : Math.min(100, Math.round((progress.d.length / challengeDays) * 100));
 
               return (
                 <Card key={habit.id} className="gap-0 border-white/10 bg-card/60 py-5">
@@ -130,7 +138,11 @@ export default function MyHabitsPage() {
                           >
                             {habit.title}
                           </Link>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                            <span className="inline-flex items-center gap-1">
+                              <Layers className="size-3 text-violet-300" />
+                              سطح {faNum(lvl + 1)} از {faNum(habit.levels.length)}: {level.measure}
+                            </span>
                             <span className="inline-flex items-center gap-1">
                               <Flame className="size-3 text-orange-400" />
                               زنجیره: {fa(streak)}
@@ -148,7 +160,12 @@ export default function MyHabitsPage() {
                       <div className="flex items-center gap-2">
                         <Button
                           size="sm"
-                          onClick={() => toggleToday(habit.id)}
+                          onClick={() => {
+                            const res = toggleToday(habit.id, habit.levels.length);
+                            if (res.leveledUpTo !== null) {
+                              toast.success(`سطح ${faNum(res.leveledUpTo + 1)} «${habit.title}» باز شد!`);
+                            }
+                          }}
                           className={cn(
                             "gap-1.5",
                             doneToday && "bg-emerald-500 text-black hover:bg-emerald-500/90"
@@ -173,17 +190,27 @@ export default function MyHabitsPage() {
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      <Progress value={pct} />
+                      <Progress value={levelPct} />
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
                         <span>
-                          {fa(progress.d.length)} روز انجام‌شده
-                          {!unbounded && ` از ${fa(habit.durationDays)} روز چالش`}
+                          {isLast
+                            ? `بالاترین سطح («${level.measure}») — تا کنون ${fa(progress.llog.length)} روز در این سطح`
+                            : `${fa(progress.llog.length)} از ${fa(LEVEL_REQUIRED_DAYS)} روزِ سطح ${faNum(lvl + 1)} تا سطح ${faNum(lvl + 2)}`}
                         </span>
                         <Badge variant="outline" className="border-white/10 text-[10px] text-muted-foreground">
-                          {habit.difficulty.label}
+                          {level.difficulty.label}
                         </Badge>
                       </div>
                     </div>
+
+                    {!unbounded && (
+                      <div className="flex flex-col gap-1.5">
+                        <Progress value={challengePct} />
+                        <span className="text-xs text-muted-foreground">
+                          {fa(progress.d.length)} از {fa(challengeDays)} روز چالش کامل شده
+                        </span>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               );

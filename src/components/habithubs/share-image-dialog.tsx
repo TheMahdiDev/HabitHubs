@@ -203,7 +203,13 @@ async function drawCard(
   const metaSize = Math.round(m * 0.03);
   ctx.fillStyle = "#a9c4b6";
   ctx.font = `400 ${metaSize}px ${getFontFamily()}`;
-  ctx.fillText(`${habit.frequency} · ${habit.time} · ${habit.duration}`, w / 2, metaY);
+  const firstLevel = habit.levels[0];
+  const lastLevel = habit.levels[habit.levels.length - 1];
+  ctx.fillText(
+    `${firstLevel.measure} تا ${lastLevel.measure} · ${faNum(habit.levels.length)} سطح`,
+    w / 2,
+    metaY
+  );
 
   // ─── بلوک پیشرفت یا دعوت ───
   const blockY = metaY + Math.round(m * 0.05);
@@ -290,7 +296,7 @@ export function ShareImageDialog({
   habit: Habit;
   levelTitle?: string;
 }) {
-  const headline = levelTitle ?? habit.levels[habit.defaultLevel].title;
+  const headline = levelTitle ?? habit.levels[0].title;
   const [formatId, setFormatId] = useState<FormatId>("square");
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);

@@ -1,9 +1,10 @@
 /**
- * موتور تولید قطعی عادت‌ها
- * هر شناسه به‌صورت قطعی و یکتا به یک «عادت» نگاشت می‌شود:
- * عادت = عمل × تکرار × زمان × بازه، و هر عادت چند «سطح» دارد
- * (سطح‌ها همان مقدارهای آن عمل‌اند که از آسان به سخت مرتب می‌شوند).
- * مثال: «دیتاکس روزانه» یک عادت است با سطح‌های ۳۰ دقیقه، ۱ ساعت، ۲ ساعت و نیم‌روز.
+ * موتور عادت‌های HabitHubs — مدل «هر عمل، یک عادت با چند سطح»
+ * هر شناسه (۱ تا TOTAL_HABITS) دقیقاً به یک عادت نگاشت می‌شود.
+ * عادت = عمل × سطح‌ها؛ مقدارهای هر عمل (مثل ۳۰ دقیقه و ۲ ساعت دیتاکس)
+ * به‌جای عادت‌های جداگانه، «سطح»های همان یک عادت‌اند که از آسان به سخت
+ * مرتب می‌شوند و سطح بعدی فقط پس از کامل شدن سطح قبلی باز می‌شود.
+ * تکرار/ساعت/بازه چالش، برنامه‌ی زمانی است که کاربر خودش انتخاب می‌کند.
  */
 
 import {
@@ -16,18 +17,25 @@ import {
   type Measure,
 } from "./habit-data";
 import { buildDescription } from "./habit-copy";
+import { faNum } from "./utils";
 
-/** تعداد برنامه‌های زمانی برای هر عمل */
+/** تعداد ترکیب‌های برنامه‌ی زمانی قابل انتخاب برای هر عادت (تکرار × ساعت × بازه) */
 export const SCHEDULE_COUNT = FREQUENCIES.length * TIMES.length * DURATIONS.length;
 
-/** تعداد کل عادت‌ها (هر عادت = عمل × برنامه‌ی زمانی) */
-export const TOTAL_HABITS = ACTIONS.length * SCHEDULE_COUNT;
+/** تعداد کل عادت‌ها — هر عمل دقیقاً یک عادت است */
+export const TOTAL_HABITS = ACTIONS.length;
 
-/** تعداد کل سطح‌ها (مقدارها) در کل پایگاه */
+/** تعداد کل سطح‌ها در کل پایگاه */
 export const LEVEL_COUNT = ACTIONS.reduce((sum, act) => sum + act.m.length, 0);
 
-/** تعداد کل ترکیب‌های (سطح × برنامه‌ی زمانی) */
-export const TOTAL_COMBOS = LEVEL_COUNT * SCHEDULE_COUNT;
+/** تعداد روز ثبت‌شده‌ی لازم برای کامل شدن هر سطح و باز شدن سطح بعد */
+export const LEVEL_REQUIRED_DAYS = 21;
+
+/**
+ * تعداد برنامه‌های زمانی در نسخه‌ی قدیمی موتور که عادت‌ها را
+ * «عمل × برنامه» می‌ساخت؛ فقط برای مهاجرت شناسه‌های پیشرفت قدیمی به‌کار می‌رود.
+ */
+export const LEGACY_SCHEDULE_COUNT = SCHEDULE_COUNT;
 
 export interface HabitLevel {
   measure: string; // برچسب سطح («۳۰ دقیقه»)
@@ -43,13 +51,7 @@ export interface Habit {
   summary: string; // خط کوتاه برای کارت‌ها و متادیتا
   description: string; // توضیح پنج‌خطی صفحه‌ی عادت
   benefit: string;
-  levels: HabitLevel[]; // مرتب از آسان‌ترین به سخت‌ترین
-  defaultLevel: number; // ایندکس سطح پیش‌فرض (میانه)
-  frequency: string;
-  time: string;
-  duration: string;
-  durationDays: number;
-  difficulty: { label: string; level: 1 | 2 | 3 | 4 }; // دشواری کل برنامه با سطح پیش‌فرض
+  levels: HabitLevel[]; // مرتب از آسان‌ترین (سطح ۱) به سخت‌ترین
 }
 
 /** تبدیل ارقام فارسی/عربی به لاتین برای تحلیل عدد */
@@ -70,7 +72,7 @@ function measureLabel(measure: Measure): string {
 
 /**
  * استخراج مقدار عددی و کلاس واحد از متن سطح برای مقایسه‌ی سختی.
- * دقیقه/ساعت به دقیقه و کیلومتر/متر/قدم به متر تبدیل می‌شود؛
+ * دقیقه/ساعت به ثانیه و کیلومتر/متر/قدم به متر تبدیل می‌شود؛
  * متن‌های بدون عدد (مثل «نیم‌روز» یا «صفر») قابل مقایسه نیستند.
  */
 function parseMeasureQuantity(text: string): { value: number; cls: string } | null {
@@ -81,7 +83,6 @@ function parseMeasureQuantity(text: string): { value: number; cls: string } | nu
   if (/هزار/.test(text)) value *= 1000;
   let cls = "count";
   if (/دقیقه|ساعت|ثانیه/.test(text)) {
-    // واحد زمان به ثانیه تبدیل می‌شود تا سطح‌ها درست مرتب شوند
     cls = "time";
     if (/ساعت/.test(text)) value *= 3600;
     else if (/دقیقه/.test(text)) value *= 60;
@@ -119,28 +120,6 @@ function positionLevel(i: number, n: number): 1 | 2 | 3 | 4 {
   return 4;
 }
 
-/** امتیاز سختی بر اساس عدد داخل متن سطح (برای برچسب کل برنامه) */
-function measureBoost(measureText: string): number {
-  const latin = toLatinDigits(measureText);
-  const numMatch = latin.match(/\d+/);
-  let boost = 0;
-  if (numMatch) {
-    const n = parseInt(numMatch[0], 10);
-    if (n >= 100) boost += 2;
-    else if (n >= 20) boost += 1;
-    if (/ساعت|اشتراک|فصل|کتاب/.test(measureText) && n >= 1) boost += 1;
-  }
-  if (/تمام|کامل|صفر|همیشه|همه/.test(measureText)) boost += 1;
-  return Math.min(boost, 2);
-}
-
-function difficultyLevel(score: number): 1 | 2 | 3 | 4 {
-  if (score <= 3) return 1;
-  if (score <= 5) return 2;
-  if (score <= 7) return 3;
-  return 4;
-}
-
 /** سطح‌های هر عمل — یک‌بار محاسبه و کش می‌شود */
 const LEVELS_BY_ACTION: HabitLevel[][] = ACTIONS.map((act) => {
   const sorted = sortedMeasures(act.m);
@@ -160,56 +139,37 @@ const LEVELS_BY_ACTION: HabitLevel[][] = ACTIONS.map((act) => {
 export function getHabit(id: number): Habit {
   const safeId = Math.min(Math.max(1, Math.floor(id)), TOTAL_HABITS);
   const idx = safeId - 1;
-  const actionIdx = Math.floor(idx / SCHEDULE_COUNT);
-  const r = idx % SCHEDULE_COUNT;
-
-  const freqIdx = r % FREQUENCIES.length;
-  const timeIdx = Math.floor(r / FREQUENCIES.length) % TIMES.length;
-  const durIdx = Math.floor(r / (FREQUENCIES.length * TIMES.length));
-
-  const action = ACTIONS[actionIdx];
+  const action = ACTIONS[idx];
   const category = CATEGORIES.find((c) => c.id === action.cat)!;
-  const levels = LEVELS_BY_ACTION[actionIdx];
-  const defaultLevel = Math.floor((levels.length - 1) / 2);
-  const frequency = FREQUENCIES[freqIdx];
-  const duration = DURATIONS[durIdx];
+  const levels = LEVELS_BY_ACTION[idx];
+  const first = levels[0];
+  const last = levels[levels.length - 1];
 
-  const title = action.a;
-  const summary = `${frequency.t}، ${TIMES[timeIdx]}، ${levels[defaultLevel].title} ${duration.t}.`;
+  const summary = `${faNum(levels.length)} سطح دارد؛ از «${first.measure}» شروع کن و تا «${last.measure}» جلو برو.`;
   const description = buildDescription({
     seed: safeId,
     action: action.a,
-    levelTitle: levels[defaultLevel].title,
-    frequency: frequency.t,
-    time: TIMES[timeIdx],
-    timeIdx,
-    duration: duration.t,
-    durationDays: duration.d,
+    firstLevelTitle: first.title,
+    lastLevelTitle: last.title,
+    levelCount: levels.length,
+    requiredDays: LEVEL_REQUIRED_DAYS,
     catId: category.id,
   });
   const benefit = `با تداوم در این عادت ${category.benefit}.`;
-  const score = frequency.w + duration.w + measureBoost(levels[defaultLevel].title);
-  const level = difficultyLevel(score);
 
   return {
     id: safeId,
     category,
     action: action.a,
-    title,
+    title: action.a,
     summary,
     description,
     benefit,
     levels,
-    defaultLevel,
-    frequency: frequency.t,
-    time: TIMES[timeIdx],
-    duration: duration.t,
-    durationDays: duration.d,
-    difficulty: { label: DIFFICULTY_LABELS[level], level },
   };
 }
 
-/** سطح پیش‌فرض یا سطح درخواستی یک عادت */
+/** سطح درخواستی یک عادت؛ نامعتبر → سطح ۱ (آسان‌ترین) */
 export function getLevel(habit: Habit, levelIdx: number | undefined): HabitLevel {
   if (
     levelIdx === undefined ||
@@ -217,17 +177,15 @@ export function getLevel(habit: Habit, levelIdx: number | undefined): HabitLevel
     levelIdx < 0 ||
     levelIdx >= habit.levels.length
   ) {
-    return habit.levels[habit.defaultLevel];
+    return habit.levels[0];
   }
   return habit.levels[levelIdx];
 }
 
-/** بازه‌ی شناسه‌های عادت‌های یک دسته: [شناسه شروع, تعداد] */
-export function categoryHabitRange(catId: string): [number, number] {
+/** تعداد عادت‌های یک دسته */
+export function categoryHabitCount(catId: string): number {
   const [firstAction, lastAction] = CATEGORY_ACTION_RANGES[catId];
-  const start = firstAction * SCHEDULE_COUNT + 1;
-  const count = (lastAction - firstAction + 1) * SCHEDULE_COUNT;
-  return [start, count];
+  return lastAction - firstAction + 1;
 }
 
 /** تعداد سطح‌های یک دسته */
@@ -253,9 +211,7 @@ export const CATEGORY_ACTION_RANGES: Record<string, [number, number]> = (() => {
 })();
 
 /**
- * لیست عادت‌ها برای صفحه کاوش.
- * هر عمل چند «گردش» برنامه‌ی زمانی نمونه‌گیری‌شده دارد و در هر صفحه
- * عمل‌های متنوع کنار هم می‌آیند؛ انتخاب‌ها کاملاً قطعی است.
+ * لیست عادت‌های یک دسته برای صفحه کاوش — هر عمل فقط یک‌بار.
  */
 export function listCategoryHabits(
   catId: string,
@@ -263,9 +219,7 @@ export function listCategoryHabits(
   perPage: number
 ): { habits: Habit[]; totalEntries: number; totalPages: number } {
   const [firstAction, lastAction] = CATEGORY_ACTION_RANGES[catId];
-  const actionsCount = lastAction - firstAction + 1;
-  const ROTATIONS = 12; // برنامه‌های زمانی نمونه برای هر عمل
-  const totalEntries = actionsCount * ROTATIONS;
+  const totalEntries = lastAction - firstAction + 1;
   const totalPages = Math.max(1, Math.ceil(totalEntries / perPage));
   const safePage = Math.min(Math.max(1, page), totalPages);
 
@@ -274,56 +228,51 @@ export function listCategoryHabits(
 
   const habits: Habit[] = [];
   for (let j = from; j < to; j++) {
-    const rot = Math.floor(j / actionsCount);
-    const actionIdx = firstAction + (j % actionsCount);
-    const k = (actionIdx * 131 + rot * 727 + 61) % SCHEDULE_COUNT;
-    habits.push(getHabit(actionIdx * SCHEDULE_COUNT + k + 1));
+    habits.push(getHabit(firstAction + j + 1));
   }
 
   return { habits, totalEntries, totalPages };
 }
 
-/** عادت‌های مشابه: همان عمل با برنامه‌ی زمانی دیگر + هم‌دسته‌ها با همان برنامه */
-export function similarHabits(habit: Habit, count = 4): Habit[] {
+/** عادت‌های مشابه: هم‌دسته‌های مجاور (قطعی) */
+export function similarHabits(habit: Habit, count = 3): Habit[] {
   const result: Habit[] = [];
   const seen = new Set<number>([habit.id]);
-  const base = habit.id - 1;
-  const actionIdx = Math.floor(base / SCHEDULE_COUNT);
-  const r = base % SCHEDULE_COUNT;
   const [firstAction, lastAction] =
-    CATEGORY_ACTION_RANGES[habit.category.id] ?? [actionIdx, actionIdx];
+    CATEGORY_ACTION_RANGES[habit.category.id] ?? [habit.id - 1, habit.id - 1];
 
   const push = (id: number) => {
     if (result.length >= count) return;
-    if (id < 1 || id > TOTAL_HABITS || seen.has(id)) return;
+    if (id < firstAction + 1 || id > lastAction + 1 || seen.has(id)) return;
     seen.add(id);
     result.push(getHabit(id));
   };
 
-  // همان عمل با برنامه‌ی زمانی دیگر
-  for (let k = 1; k <= 8; k++) {
-    push(actionIdx * SCHEDULE_COUNT + ((r + k * 97) % SCHEDULE_COUNT) + 1);
+  // از عمل‌های مجاور در همان دسته، یکی در میان بالا و پایین
+  for (let s = 1; s <= Math.ceil(count / 2) + 2; s++) {
+    push(habit.id + s);
+    push(habit.id - s);
   }
-  // هم‌دسته‌ها با همان برنامه‌ی زمانی
-  for (let s = 1; s <= 4 && result.length < count; s++) {
-    const up = Math.min(lastAction, actionIdx + s);
-    const down = Math.max(firstAction, actionIdx - s);
-    push(up * SCHEDULE_COUNT + r + 1);
-    push(down * SCHEDULE_COUNT + r + 1);
+  // اگر دسته کوچک بود، از ابتدای دسته پر کن
+  for (let a = firstAction; a <= lastAction && result.length < count; a++) {
+    push(a + 1);
   }
   return result.slice(0, count);
 }
 
-/** جستجوی شناسه یک ترکیب مشخص (برای عادت‌های منتخب صفحه اصلی) */
-export function findHabitId(
-  actionText: string,
-  freqIdx: number,
-  timeIdx: number,
-  durIdx: number
-): number | null {
-  const actionIdx = ACTIONS.findIndex((a) => a.a === actionText);
-  if (actionIdx < 0) return null;
-  const r =
-    freqIdx + timeIdx * FREQUENCIES.length + durIdx * FREQUENCIES.length * TIMES.length;
-  return actionIdx * SCHEDULE_COUNT + r + 1;
+/** یافتن شناسه‌ی عادت از متن عمل (برای عادت‌های منتخب صفحه اصلی) */
+export function findHabitId(actionText: string): number | null {
+  const idx = ACTIONS.findIndex((a) => a.a === actionText);
+  return idx < 0 ? null : idx + 1;
+}
+
+/**
+ * نگاشت شناسه‌ی عادت در نسخه‌ی قدیمی موتور به شناسه‌ی جدید.
+ * قدیمی: هر عمل LEGACY_SCHEDULE_COUNT عادت داشت؛ جدید: هر عمل یک عادت.
+ */
+export function habitIdFromLegacy(legacyId: number): number {
+  const n = Math.max(1, Math.floor(legacyId));
+  if (n <= TOTAL_HABITS) return n;
+  const actionIdx = Math.min(Math.floor((n - 1) / LEGACY_SCHEDULE_COUNT), TOTAL_HABITS - 1);
+  return actionIdx + 1;
 }

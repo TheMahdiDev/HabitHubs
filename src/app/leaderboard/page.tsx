@@ -31,16 +31,14 @@ const RANK_STYLES = [
 
 export default function LeaderboardPage() {
   const [top, setTop] = useState<Row[] | null>(null);
-  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const auth = useAuth();
 
   const loadBoard = useCallback(async () => {
     try {
       const res = await fetch("/api/leaderboard", { cache: "no-store" });
-      const data = (await res.json()) as { top: Row[]; total: number };
+      const data = (await res.json()) as { top: Row[] };
       setTop(data.top ?? []);
-      setTotal(data.total ?? 0);
     } catch {
       // خطای شبکه؛ داده‌ی قبلی می‌ماند
     } finally {
@@ -175,18 +173,14 @@ export default function LeaderboardPage() {
       </Card>
 
       <p className="mt-4 text-center text-xs leading-6 text-muted-foreground">
-        جدول هر ۳۰ ثانیه خودش تازه می‌شود. پیشرفت روزهایت همچنان فقط در مرورگر خودت ذخیره می‌شود؛
-        فقط خلاصه‌ی امتیاز (نام، مجموع روزها و زنجیره) برای جدول فرستاده می‌شود.
+        جدول هر ۳۰ ثانیه خودش تازه می‌شود و همیشه فقط ۵ نفر اول را نشان می‌دهد؛ پیشرفت
+        روزهایت با حساب کاربری‌ات روی همه‌ی دستگاه‌ها ذخیره می‌شود و خلاصه‌ی امتیاز (نام،
+        مجموع روزها و زنجیره) در همین جدول دیده می‌شود.
         {" "}
         <Link href="/my-habits" className="text-primary hover:underline">
           عادت‌های من
         </Link>
       </p>
-      {total > 0 && (
-        <p className="mt-1 text-center text-xs text-muted-foreground/70">
-          {faNum(total)} نفر در جدول ثبت‌نام کرده‌اند.
-        </p>
-      )}
     </div>
   );
 }

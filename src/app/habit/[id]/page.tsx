@@ -1,17 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import {
-  ChevronRight,
-  ChevronLeft,
-  Clock,
-  CalendarClock,
-  Hourglass,
-  Quote,
-  Hash,
-  Info,
-  Layers,
-} from "lucide-react";
-import { TOTAL_HABITS, getHabit, getLevel, similarHabits, type Habit } from "@/lib/habit-engine";
+import { ChevronRight, ChevronLeft, Info, Layers, Hash, Quote } from "lucide-react";
+import { TOTAL_HABITS, getHabit, getLevel, similarHabits } from "@/lib/habit-engine";
 import { HabitCard } from "@/components/habithubs/habit-card";
 import { RandomHabitButton } from "@/components/habithubs/random-habit-button";
 import { ProgressTracker } from "@/components/habithubs/progress-tracker";
@@ -20,15 +10,7 @@ import { ShareImageDialog } from "@/components/habithubs/share-image-dialog";
 import { CategoryIcon, categoryColor } from "@/components/habithubs/category-icon";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn, faNum } from "@/lib/utils";
-
-const DIFFICULTY_STYLES = [
-  "",
-  "bg-green-500/15 text-green-300 border-green-500/30",
-  "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  "bg-rose-500/15 text-rose-300 border-rose-500/30",
-];
+import { faNum } from "@/lib/utils";
 
 // این مسیر بر اساس params رندر می‌شود؛ اجازه رندر مسدودکننده می‌دهیم
 export const instant = false;
@@ -39,10 +21,10 @@ function parseId(raw: string): number {
   return n;
 }
 
-/** پارس پارامتر سطح؛ نامعتبر یا بیرون از بازه → سطح پیش‌فرض */
-function parseLvl(raw: string | undefined, habit: Habit): number | undefined {
+/** پارس پارامتر سطح؛ نامعتبر → سطح ۱ (آسان‌ترین) */
+function parseLvl(raw: string | undefined, maxLevels: number): number {
   const n = parseInt(raw ?? "", 10);
-  if (Number.isNaN(n) || n < 0 || n >= habit.levels.length) return undefined;
+  if (Number.isNaN(n) || n < 0 || n >= maxLevels) return 0;
   return n;
 }
 
@@ -57,7 +39,7 @@ export async function generateMetadata({
   const id = parseId(rawId);
   if (id === 0) return { title: "عادت پیدا نشد" };
   const habit = getHabit(id);
-  const level = getLevel(habit, parseLvl(sp.lvl, habit));
+  const level = getLevel(habit, parseLvl(sp.lvl, habit.levels.length));
   return {
     title: `${level.title} — عادت شماره ${faNum(habit.id)}`,
     description: `${habit.summary} ${habit.benefit}`,
@@ -96,8 +78,7 @@ export default async function HabitPage({
 
   const sp = await searchParams;
   const habit = getHabit(id);
-  const activeIdx = parseLvl(sp.lvl, habit) ?? habit.defaultLevel;
-  const level = getLevel(habit, activeIdx);
+  const level = getLevel(habit, parseLvl(sp.lvl, habit.levels.length));
   const similar = similarHabits(habit, 3);
   const prevId = id > 1 ? id - 1 : TOTAL_HABITS;
   const nextId = id < TOTAL_HABITS ? id + 1 : 1;
@@ -122,12 +103,13 @@ export default async function HabitPage({
       {/* عنوان و شناسنامه */}
       <div className="mb-6 flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className={cn("gap-1.5 border", color.chip)}>
+          <Badge variant="outline" className={`gap-1.5 border ${color.chip}`}>
             <CategoryIcon icon={habit.category.icon} className="size-3.5" />
             {habit.category.name}
           </Badge>
-          <Badge variant="outline" className={DIFFICULTY_STYLES[habit.difficulty.level]}>
-            سطح {habit.difficulty.label}
+          <Badge variant="outline" className="border-white/10 bg-white/5 text-muted-foreground">
+            <Layers className="size-3.5" />
+            {faNum(habit.levels.length)} سطح
           </Badge>
           <Badge variant="outline" className="border-white/10 bg-white/5 font-mono text-muted-foreground" dir="ltr">
             #{faNum(habit.id)}
@@ -138,61 +120,9 @@ export default async function HabitPage({
           {habit.title}
         </h1>
 
-        {/* انتخاب سطح عادت */}
-        <div className="flex flex-col gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Layers className="size-4" />
-              سطح این عادت ({faNum(habit.levels.length)} سطح):
-            </span>
-            {habit.levels.map((l, i) => (
-              <Link
-                key={i}
-                href={`/habit/${habit.id}${i === habit.defaultLevel ? "" : `?lvl=${i}`}`}
-                className={cn(
-                  "inline-flex flex-col items-center rounded-xl border px-3 py-1.5 text-center transition-colors",
-                  i === activeIdx
-                    ? color.chip
-                    : "border-white/10 bg-white/5 text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <span className="text-xs font-bold">{l.measure}</span>
-                <span className="text-[10px] leading-4 opacity-80">
-                  سطح {faNum(i + 1)} · {l.difficulty.label}
-                </span>
-              </Link>
-            ))}
-          </div>
-          <p className="text-lg leading-9 text-muted-foreground">
-            <span className="font-bold text-foreground">برنامه‌ی فعلی: </span>
-            {level.title}
-          </p>
-        </div>
-      </div>
-
-      {/* جزئیات */}
-      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-card/50 px-4 py-3">
-          <Clock className="size-5 shrink-0 text-sky-300" />
-          <div>
-            <div className="text-xs text-muted-foreground">تکرار</div>
-            <div className="text-sm font-bold">{habit.frequency}</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-card/50 px-4 py-3">
-          <CalendarClock className="size-5 shrink-0 text-violet-300" />
-          <div>
-            <div className="text-xs text-muted-foreground">زمان</div>
-            <div className="text-sm font-bold">{habit.time}</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-card/50 px-4 py-3">
-          <Hourglass className="size-5 shrink-0 text-amber-300" />
-          <div>
-            <div className="text-xs text-muted-foreground">بازه</div>
-            <div className="text-sm font-bold">{habit.duration}</div>
-          </div>
-        </div>
+        <p className="text-lg leading-9 text-muted-foreground">
+          {habit.summary}
+        </p>
       </div>
 
       {/* درباره این عادت — توضیح پنج‌خطی */}
@@ -217,7 +147,7 @@ export default async function HabitPage({
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2">
-        {/* پیگیری */}
+        {/* پیگیری: سطح‌ها با قفل + برنامه‌ی زمانی انتخابی + ثبت روزانه */}
         <ProgressTracker habit={habit} />
 
         {/* اشتراک‌گذاری */}

@@ -21,18 +21,20 @@ export function verifyPassword(password: string, salt: string, hash: string): bo
 }
 
 /** توکن امضاشده برای کلاینت */
-export function signToken(name: string): string {
+export async function signToken(name: string): Promise<string> {
+  const secret = await getSecret();
   const body = Buffer.from(JSON.stringify({ name, iat: Date.now() })).toString("base64url");
-  const sig = crypto.createHmac("sha256", getSecret()).update(body).digest("base64url");
+  const sig = crypto.createHmac("sha256", secret).update(body).digest("base64url");
   return `${body}.${sig}`;
 }
 
 /** اعتبارسنجی توکن؛ نامعتبر → null */
-export function verifyToken(token: string | undefined | null): string | null {
+export async function verifyToken(token: string | undefined | null): Promise<string | null> {
   if (!token || typeof token !== "string") return null;
   const [body, sig] = token.split(".");
   if (!body || !sig) return null;
-  const expected = crypto.createHmac("sha256", getSecret()).update(body).digest("base64url");
+  const secret = await getSecret();
+  const expected = crypto.createHmac("sha256", secret).update(body).digest("base64url");
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;

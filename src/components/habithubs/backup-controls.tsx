@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Download, FileUp, Replace, Merge, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useProgress } from "@/lib/progress";
+import { pushProgress } from "@/lib/account";
 import {
   applyBackup,
   backupFileName,
@@ -75,6 +76,7 @@ export function BackupControls() {
     if (!pending) return;
     const next = applyBackup(pending.habits, mode, store);
     overwriteStore(next);
+    void pushProgress(); // اگر کاربر وارد شده باشد، پیشرفت بازیابی‌شده به سرور هم می‌رود
     const label = mode === "merge" ? "با پیشرفت فعلی ادغام شد" : "بازیابی شد";
     toast.success(`پشتیبان ${label} — ${faNum(pending.meta.habitCount)} عادت.`);
     setPending(null);

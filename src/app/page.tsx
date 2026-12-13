@@ -15,7 +15,7 @@ import {
   SCHEDULE_COUNT,
   getHabit,
   findHabitId,
-  categoryHabitRange,
+  categoryHabitCount,
   categoryLevelCount,
 } from "@/lib/habit-engine";
 import { HabitCard } from "@/components/habithubs/habit-card";
@@ -27,21 +27,21 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn, faNum } from "@/lib/utils";
 
-/** عادت‌های منتخب: عمل مشخص → شناسه قطعی؛ نمایش با سطح پیش‌فرض */
-const FEATURED: { action: string; f: number; t: number; d: number }[] = [
-  { action: "چرخه خواب منظم", f: 0, t: 10, d: 6 },
-  { action: "کتاب خواندن", f: 4, t: 7, d: 6 },
-  { action: "دویدن", f: 0, t: 2, d: 3 },
-  { action: "مدیتیشن تنفس آگاهانه", f: 0, t: 3, d: 2 },
-  { action: "نوشیدن آب", f: 0, t: 5, d: 12 },
-  { action: "نوشتن سپاسگزاری", f: 0, t: 10, d: 12 },
-  { action: "یادگیری برنامه‌نویسی", f: 0, t: 8, d: 12 },
-  { action: "شام خانوادگی بدون گوشی", f: 0, t: 10, d: 3 },
-  { action: "یادگیری واژه‌های زبان انگلیسی", f: 0, t: 3, d: 12 },
+/** عادت‌های منتخب صفحه اصلی — هر عمل یک عادت است */
+const FEATURED_ACTIONS = [
+  "چرخه خواب منظم",
+  "کتاب خواندن",
+  "دویدن",
+  "مدیتیشن تنفس آگاهانه",
+  "نوشیدن آب",
+  "نوشتن سپاسگزاری",
+  "یادگیری برنامه‌نویسی",
+  "شام خانوادگی بدون گوشی",
+  "یادگیری واژه‌های زبان انگلیسی",
 ];
 
 function featuredHabits() {
-  const ids = FEATURED.map((f) => findHabitId(f.action, f.f, f.t, f.d)).filter(
+  const ids = FEATURED_ACTIONS.map((a) => findHabitId(a)).filter(
     (id): id is number => id !== null
   );
   if (ids.length === 0) return [1, 2, 3].map((id) => getHabit(id));
@@ -52,17 +52,17 @@ const STEPS = [
   {
     icon: Compass,
     title: "عادتت را انتخاب کن",
-    text: "از میان صدها عمل متمایز با سطح‌های آسان تا حماسی، بین ده دسته‌ی زندگی‌ات گشت بزن یا بگذار بخت کمکت کند؛ هر عادت شناسه و لینک اختصاصی خودش را دارد.",
+    text: "هر عمل یک عادت است با سطح‌های آسان تا حماسی؛ بین ده دسته‌ی زندگی‌ات گشت بزن، تکرار و ساعت و بازه‌ی چالش را خودت انتخاب کن و شروع کن. هر عادت شناسه و لینک اختصاصی خودش را دارد.",
   },
   {
     icon: BookOpenCheck,
     title: "هر روز انجامش بده و ثبت کن",
-    text: "با هر بار زدن دکمه «انجامش دادم»، روزت در مرورگر خودت ثبت می‌شود؛ زنجیره‌ات را گرم نگه دار و پیشرفتت را ببین.",
+    text: "با هر بار زدن دکمه «انجامش دادم»، روزت ثبت می‌شود؛ بعد از کامل شدن هر سطح، سطح بعدی باز می‌شود و عادت قدم‌به‌قدم سنگین‌تر و ریشه‌دارتر می‌شود.",
   },
   {
     icon: Link2,
-    title: "لینک عادتت را به اشتراک بگذار",
-    text: "هر عادت یک لینک یکتا دارد؛ آن را کپی کن و به دوستانت بده تا عادتت را ببینند یا خودشان آن را شروع کنند.",
+    title: "حساب بساز تا همه‌جا با تو باشد",
+    text: "با نام و رمز عبور وارد شو؛ پیشرفتت روی همه‌ی دستگاه‌هایت همگام می‌شود و امتیازت به‌صورت خودکار در جدول برترین‌ها می‌نشیند. لینک عادتت را هم می‌توانی با دوستانت به اشتراک بگذاری.",
   },
 ];
 
@@ -87,10 +87,10 @@ export default function HomePage() {
           </h1>
 
           <p className="max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg sm:leading-8">
-            از بیدار شدن ساعت چهار بامداد تا خواندن دو کتاب در هفته —
-            صدها عمل واقعی با سطح‌بندی از آسان تا حماسی و هزاران برنامه‌ی زمانی،
-            عادت‌هایی یکتا برای هر هدفی ساخته‌اند. پیشرفتت در مرورگر خودت ذخیره می‌شود
-            و هر عادت لینک اختصاصی خودش را دارد.
+            هر عادت یک عمل واقعی است با سطح‌بندی از آسان تا حماسی؛ از «۳۰ دقیقه دیتاکس
+            روزانه» شروع کن و پله‌پله تا «۲ ساعت» بالا برو — سطح بعدی فقط وقتی باز می‌شود که
+            سطح فعلی کامل شود. تکرار، ساعت و بازه‌ی چالش هم به انتخاب خودت است؛ پیشرفتت با
+            حساب کاربری روی همه‌ی دستگاه‌ها می‌ماند و هر عادت لینک اختصاصی خودش را دارد.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -122,7 +122,7 @@ export default function HomePage() {
               <div className="text-2xl font-black text-sky-300">
                 {faNum(SCHEDULE_COUNT)}
               </div>
-              <div className="mt-1 text-xs text-muted-foreground">برنامه‌ی زمانی برای هر عادت</div>
+              <div className="mt-1 text-xs text-muted-foreground">ترکیب برنامه‌ی زمانی</div>
             </div>
           </div>
         </div>
@@ -134,7 +134,7 @@ export default function HomePage() {
           <div>
             <h2 className="text-2xl font-extrabold sm:text-3xl">ده دسته، یک هدف: تو</h2>
             <p className="mt-2 text-sm leading-7 text-muted-foreground sm:text-base">
-              هر دسته ده‌ها عمل با چند سطح دارد و هر عادت {faNum(SCHEDULE_COUNT)} برنامه‌ی زمانی متمایز.
+              هر دسته ده‌ها عادت با چند سطح دارد؛ برای باز شدن هر سطح باید سطح قبلی کامل شود.
             </p>
           </div>
           <Link href="/habits" className="hidden shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline sm:inline-flex">
@@ -146,7 +146,7 @@ export default function HomePage() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {CATEGORIES.map((cat) => {
             const color = categoryColor(cat.color);
-            const [, catHabits] = categoryHabitRange(cat.id);
+            const catHabits = categoryHabitCount(cat.id);
             const catLevels = categoryLevelCount(cat.id);
             return (
               <Link key={cat.id} href={`/habits?cat=${cat.id}`} className="group block">
@@ -158,7 +158,7 @@ export default function HomePage() {
                     <h3 className="mt-1 text-sm font-bold leading-6">{cat.name}</h3>
                     <p className="text-xs leading-5 text-muted-foreground">{cat.tagline}</p>
                     <p className={cn("mt-1 text-xs font-bold", color.text)}>
-                      {faNum(catLevels)} سطح · {faNum(catHabits)} عادت
+                      {faNum(catHabits)} عادت · {faNum(catLevels)} سطح
                     </p>
                   </CardContent>
                 </Card>
@@ -178,7 +178,7 @@ export default function HomePage() {
             </Badge>
             <h2 className="text-2xl font-extrabold sm:text-3xl">چند عادت که زندگی را عوض می‌کنند</h2>
             <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-              از قشنگ‌ترین ترکیب‌های همین امروز؛ روی هر کدام بزن و اگر دوستش داشتی شروعش کن.
+              روی هر کدام بزن، سطح اولش را شروع کن و اگر دوستش داشتی تا سطح آخرش برو.
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -218,8 +218,9 @@ export default function HomePage() {
             </span>
             <p className="text-sm leading-7 text-muted-foreground">
               <span className="font-bold text-foreground">حریم خصوصی:</span>{" "}
-              هیچ حساب کاربری و سروری در میان نیست؛ پیشرفت‌ها فقط در localStorage
-              مرورگر خودت ذخیره می‌شود و لینک هر عادت هم عمومی و قابل اشتراک است.
+              بدون ورود، پیشرفت فقط در localStorage مرورگر خودت ذخیره می‌شود؛ با حساب کاربری،
+              پیشرفتت فقط با نام و رمز خودت قابل دسترسی است و روی همه‌ی دستگاه‌هایت همگام
+              می‌شود. در جدول برترین‌ها هم فقط ۵ نفر اول با خلاصه‌ی امتیاز دیده می‌شوند.
             </p>
           </CardContent>
         </Card>
@@ -235,7 +236,7 @@ export default function HomePage() {
               <span className="gradient-text">نسخه بهتر تو</span> است
             </h2>
             <p className="max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
-              یک عادت تصادفی بگیر؛ اگر نپسندیدی، صدها گزینه‌ی دیگر با سطح‌های متفاوت منتظرت است.
+              یک عادت تصادفی بگیر؛ از سطح ۱ شروع کن و با کامل شدن هر سطح، یک پله بالاتر برو.
             </p>
             <RandomHabitButton size="lg" />
           </div>

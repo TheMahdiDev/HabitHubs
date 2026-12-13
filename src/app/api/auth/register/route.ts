@@ -22,13 +22,21 @@ export async function POST(req: NextRequest) {
   }
   const display = name.trim();
   const lower = display.toLowerCase();
-  if (getUser(lower)) {
+  if (await getUser(lower)) {
     return NextResponse.json(
       { error: "این نام قبلاً ثبت شده؛ وارد شو یا نام دیگری انتخاب کن." },
       { status: 409 }
     );
   }
   const { salt, hash } = hashPassword(password);
-  setUser(lower, { name: display, salt, hash, score: 0, streak: 0, habitCount: 0, updatedAt: Date.now() });
-  return NextResponse.json({ token: signToken(display), name: display });
+  await setUser(lower, {
+    name: display,
+    salt,
+    hash,
+    score: 0,
+    streak: 0,
+    habitCount: 0,
+    updatedAt: Date.now(),
+  });
+  return NextResponse.json({ token: await signToken(display), name: display });
 }

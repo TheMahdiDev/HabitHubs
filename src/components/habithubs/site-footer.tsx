@@ -22,8 +22,8 @@ export function SiteFooter() {
         </div>
 
         <p className="text-sm leading-7 text-muted-foreground">
-          عادت‌هایی با سطح‌بندی واقعی برای توسعه فردی — پیشرفتت فقط در مرورگر خودت ذخیره می‌شود؛
-          امن و خصوصی.
+          عادت‌هایی با سطح‌بندی واقعی برای توسعه فردی — بدون ورود، پیشرفتت در مرورگر خودت
+          ذخیره می‌شود و با حساب کاربری روی همه‌ی دستگاه‌هایت همگام می‌شود؛ امن و خصوصی.
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
