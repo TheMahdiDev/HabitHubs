@@ -13,11 +13,11 @@ const vazir = Vazirmatn({
 
 export const metadata: Metadata = {
   title: {
-    default: "HabitHubs — یک میلیون عادت برای توسعه فردی",
+    default: "HabitHubs — عادت‌های سطح‌بندی‌شده برای توسعه فردی",
     template: "%s | HabitHubs",
   },
   description:
-    "۱٬۰۰۰٬۰۰۰ عادت متمایز برای رشد و توسعه فردی؛ عادتت را انتخاب کن، هر روز انجامش بده و پیشرفتت را با لینک اختصاصی به اشتراک بگذار.",
+    "صدها عادت متمایز با سطح‌بندی از آسان تا حماسی؛ سطح مناسب خودت را انتخاب کن، هر روز انجامش بده، در جدول برترین‌ها بالا بیا و پیشرفتت را به اشتراک بگذار.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

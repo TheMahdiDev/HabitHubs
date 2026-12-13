@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fa } from "@/lib/utils";
+import { TOTAL_HABITS } from "@/lib/habit-engine";
 
 /** شمارنده متحرک با easing — از صفر تا هدف */
 export function AnimatedCounter({
-  target = 1_000_000,
+  target = TOTAL_HABITS,
   duration = 1800,
   className,
 }: {

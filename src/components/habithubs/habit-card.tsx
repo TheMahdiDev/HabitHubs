@@ -31,9 +31,14 @@ export function HabitCard({ habit, showId = true }: { habit: Habit; showId?: boo
               <CategoryIcon icon={habit.category.icon} className="size-3.5" />
               {habit.category.name}
             </Badge>
-            <Badge variant="outline" className={DIFFICULTY_STYLES[habit.difficulty.level]}>
-              {habit.difficulty.label}
-            </Badge>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <Badge variant="outline" className="border-white/10 bg-white/5 text-muted-foreground">
+                {faNum(habit.levels.length)} سطح
+              </Badge>
+              <Badge variant="outline" className={DIFFICULTY_STYLES[habit.difficulty.level]}>
+                {habit.difficulty.label}
+              </Badge>
+            </div>
           </div>
 
           <h3 className="text-base font-bold leading-8 text-foreground transition-colors group-hover:text-primary">
@@ -41,7 +46,7 @@ export function HabitCard({ habit, showId = true }: { habit: Habit; showId?: boo
           </h3>
 
           <p className="line-clamp-2 text-sm leading-6 text-muted-foreground">
-            {habit.description}
+            {habit.summary}
           </p>
 
           <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">

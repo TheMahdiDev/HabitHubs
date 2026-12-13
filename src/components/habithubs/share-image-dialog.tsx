@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardCheck, Download, ImageIcon, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import type { Habit } from "@/lib/habit-engine";
+import { TOTAL_HABITS, type Habit } from "@/lib/habit-engine";
 import { computeStreak, useProgress } from "@/lib/progress";
 import { Button } from "@/components/ui/button";
 import {
@@ -90,6 +90,7 @@ interface CardStats {
 async function drawCard(
   canvas: HTMLCanvasElement,
   habit: Habit,
+  headline: string,
   format: (typeof FORMATS)[number],
   stats: CardStats | null
 ) {
@@ -148,7 +149,7 @@ async function drawCard(
   ctx.fillStyle = "#9fb8ab";
   ctx.font = `400 ${Math.round(brandSize * 0.55)}px ${getFontFamily()}`;
   ctx.fillText(
-    `${faNum(1000000)} عادت برای توسعه فردی`,
+    `${faNum(TOTAL_HABITS)} عادت برای توسعه فردی`,
     logoX - Math.round(brandSize * 0.35),
     logoY + logo * 0.98
   );
@@ -179,7 +180,7 @@ async function drawCard(
   ctx.fillStyle = "#f4faf7";
   ctx.font = `900 ${titleSize}px ${getFontFamily()}`;
   const maxTitleW = w - pad * 2;
-  let lines = wrapText(ctx, habit.title, maxTitleW);
+  let lines = wrapText(ctx, headline, maxTitleW);
   if (lines.length > maxLines) {
     // سطرهای اضافه در سطر آخر با سه‌نقطه جمع می‌شود
     const kept = lines.slice(0, maxLines - 1);
@@ -282,7 +283,14 @@ async function ensureFonts() {
   }
 }
 
-export function ShareImageDialog({ habit }: { habit: Habit }) {
+export function ShareImageDialog({
+  habit,
+  levelTitle,
+}: {
+  habit: Habit;
+  levelTitle?: string;
+}) {
+  const headline = levelTitle ?? habit.levels[habit.defaultLevel].title;
   const [formatId, setFormatId] = useState<FormatId>("square");
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
@@ -315,14 +323,14 @@ export function ShareImageDialog({ habit }: { habit: Habit }) {
       }
       await ensureFonts();
       if (cancelled) return;
-      await drawCard(canvas, habit, format, stats);
+      await drawCard(canvas, habit, headline, format, stats);
       if (!cancelled) setReady(true);
     };
     void tryDraw();
     return () => {
       cancelled = true;
     };
-  }, [open, habit, format, stats]);
+  }, [open, habit, headline, format, stats]);
 
   const download = () => {
     const canvas = canvasRef.current;

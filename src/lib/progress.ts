@@ -72,6 +72,11 @@ function subscribe(listener: () => void) {
   };
 }
 
+/** اسنپ‌شات فروشگاه پیشرفت برای همگام‌سازی امتیاز (خارج از هوک) */
+export function getProgressStore(): ProgressStore {
+  return readStore();
+}
+
 /** تاریخ امروز به فرمت YYYY-MM-DD در منطقه زمانی محلی */
 export function todayStr(): string {
   const d = new Date();

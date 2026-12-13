@@ -8,18 +8,15 @@ import {
   Repeat,
   Sparkles,
 } from "lucide-react";
-import {
-  CATEGORIES,
-  DURATIONS,
-  TIMES,
-  FREQUENCIES,
-} from "@/lib/habit-data";
+import { CATEGORIES } from "@/lib/habit-data";
 import {
   TOTAL_HABITS,
-  PAIR_COUNT,
+  LEVEL_COUNT,
+  SCHEDULE_COUNT,
   getHabit,
   findHabitId,
-  categoryPairRange,
+  categoryHabitRange,
+  categoryLevelCount,
 } from "@/lib/habit-engine";
 import { HabitCard } from "@/components/habithubs/habit-card";
 import { RandomHabitButton } from "@/components/habithubs/random-habit-button";
@@ -30,24 +27,24 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn, faNum } from "@/lib/utils";
 
-/** عادت‌های منتخب: ترکیب مشخص → شناسه قطعی */
-const FEATURED: { action: string; measure: string; f: number; t: number; d: number }[] = [
-  { action: "چرخه خواب منظم", measure: "خواب ساعت ۱۰ شب و بیداری ساعت ۴ بامداد", f: 0, t: 10, d: 6 },
-  { action: "کتاب خواندن", measure: "خواندن ۲ کتاب در هفته", f: 4, t: 7, d: 6 },
-  { action: "دویدن", measure: "۵ کیلومتر دویدن", f: 0, t: 2, d: 3 },
-  { action: "مدیتیشن تنفس آگاهانه", measure: "۱۰ دقیقه مدیتیشن تنفس آگاهانه", f: 0, t: 3, d: 2 },
-  { action: "نوشیدن آب", measure: "۸ لیوان نوشیدن آب", f: 0, t: 5, d: 12 },
-  { action: "نوشتن سپاسگزاری", measure: "۵ مورد نوشتن سپاسگزاری", f: 0, t: 10, d: 12 },
-  { action: "یادگیری برنامه‌نویسی", measure: "۱ ساعت یادگیری برنامه‌نویسی", f: 0, t: 8, d: 12 },
-  { action: "شام خانوادگی بدون گوشی", measure: "یک شام خانوادگی کامل بدون گوشی", f: 0, t: 10, d: 3 },
-  { action: "یادگیری واژه‌های زبان انگلیسی", measure: "۱۰ واژه یادگیری واژه‌های زبان انگلیسی", f: 0, t: 3, d: 12 },
+/** عادت‌های منتخب: عمل مشخص → شناسه قطعی؛ نمایش با سطح پیش‌فرض */
+const FEATURED: { action: string; f: number; t: number; d: number }[] = [
+  { action: "چرخه خواب منظم", f: 0, t: 10, d: 6 },
+  { action: "کتاب خواندن", f: 4, t: 7, d: 6 },
+  { action: "دویدن", f: 0, t: 2, d: 3 },
+  { action: "مدیتیشن تنفس آگاهانه", f: 0, t: 3, d: 2 },
+  { action: "نوشیدن آب", f: 0, t: 5, d: 12 },
+  { action: "نوشتن سپاسگزاری", f: 0, t: 10, d: 12 },
+  { action: "یادگیری برنامه‌نویسی", f: 0, t: 8, d: 12 },
+  { action: "شام خانوادگی بدون گوشی", f: 0, t: 10, d: 3 },
+  { action: "یادگیری واژه‌های زبان انگلیسی", f: 0, t: 3, d: 12 },
 ];
 
 function featuredHabits() {
-  const ids = FEATURED.map((f) => findHabitId(f.action, f.measure, f.f, f.t, f.d)).filter(
+  const ids = FEATURED.map((f) => findHabitId(f.action, f.f, f.t, f.d)).filter(
     (id): id is number => id !== null
   );
-  if (ids.length === 0) return [1, 500000, 999999].map((id) => getHabit(id));
+  if (ids.length === 0) return [1, 2, 3].map((id) => getHabit(id));
   return ids.map((id) => getHabit(id));
 }
 
@@ -55,7 +52,7 @@ const STEPS = [
   {
     icon: Compass,
     title: "عادتت را انتخاب کن",
-    text: "از میان یک میلیون عادت متمایز، بین ده دسته‌ی زندگی‌ات گشت بزن یا بگذار بخت کمکت کند؛ هر عادت شناسه و لینک اختصاصی خودش را دارد.",
+    text: "از میان صدها عمل متمایز با سطح‌های آسان تا حماسی، بین ده دسته‌ی زندگی‌ات گشت بزن یا بگذار بخت کمکت کند؛ هر عادت شناسه و لینک اختصاصی خودش را دارد.",
   },
   {
     icon: BookOpenCheck,
@@ -80,7 +77,7 @@ export default function HomePage() {
         <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 pb-16 pt-20 text-center sm:pt-24">
           <Badge variant="outline" className="gap-2 border-primary/40 bg-primary/10 px-4 py-1.5 text-sm text-primary">
             <Sparkles className="size-4" />
-            {faNum(TOTAL_HABITS)} عادت متمایز برای توسعه فردی
+            {faNum(TOTAL_HABITS)} عادت متمایز در {faNum(LEVEL_COUNT)} سطح
           </Badge>
 
           <h1 className="max-w-3xl text-4xl font-black leading-[1.5] sm:text-5xl sm:leading-[1.5]">
@@ -91,7 +88,7 @@ export default function HomePage() {
 
           <p className="max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg sm:leading-8">
             از بیدار شدن ساعت چهار بامداد تا خواندن دو کتاب در هفته —
-            ده‌ها هزار عمل واقعی در ترکیب با هزاران برنامه‌ی زمانی،
+            صدها عمل واقعی با سطح‌بندی از آسان تا حماسی و هزاران برنامه‌ی زمانی،
             عادت‌هایی یکتا برای هر هدفی ساخته‌اند. پیشرفتت در مرورگر خودت ذخیره می‌شود
             و هر عادت لینک اختصاصی خودش را دارد.
           </p>
@@ -114,18 +111,18 @@ export default function HomePage() {
               <div className="mt-1 text-xs text-muted-foreground">عادت متمایز</div>
             </div>
             <div className="glass rounded-2xl px-3 py-4">
-              <div className="text-2xl font-black text-violet-300">{faNum(10)}</div>
+              <div className="text-2xl font-black text-violet-300">{faNum(LEVEL_COUNT)}</div>
+              <div className="mt-1 text-xs text-muted-foreground">سطح عادت</div>
+            </div>
+            <div className="glass rounded-2xl px-3 py-4">
+              <div className="text-2xl font-black text-amber-300">{faNum(10)}</div>
               <div className="mt-1 text-xs text-muted-foreground">دسته‌ی زندگی</div>
             </div>
             <div className="glass rounded-2xl px-3 py-4">
-              <div className="text-2xl font-black text-amber-300">{faNum(PAIR_COUNT)}</div>
-              <div className="mt-1 text-xs text-muted-foreground">ترکیب پایه</div>
-            </div>
-            <div className="glass rounded-2xl px-3 py-4">
               <div className="text-2xl font-black text-sky-300">
-                {faNum(FREQUENCIES.length * TIMES.length * DURATIONS.length)}
+                {faNum(SCHEDULE_COUNT)}
               </div>
-              <div className="mt-1 text-xs text-muted-foreground">برنامه‌ی زمانی برای هر ترکیب</div>
+              <div className="mt-1 text-xs text-muted-foreground">برنامه‌ی زمانی برای هر عادت</div>
             </div>
           </div>
         </div>
@@ -137,7 +134,7 @@ export default function HomePage() {
           <div>
             <h2 className="text-2xl font-extrabold sm:text-3xl">ده دسته، یک هدف: تو</h2>
             <p className="mt-2 text-sm leading-7 text-muted-foreground sm:text-base">
-              هر دسته صدها ترکیب پایه دارد و هر ترکیب {faNum(FREQUENCIES.length * TIMES.length * DURATIONS.length)} برنامه‌ی زمانی متمایز.
+              هر دسته ده‌ها عمل با چند سطح دارد و هر عادت {faNum(SCHEDULE_COUNT)} برنامه‌ی زمانی متمایز.
             </p>
           </div>
           <Link href="/habits" className="hidden shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline sm:inline-flex">
@@ -149,8 +146,8 @@ export default function HomePage() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {CATEGORIES.map((cat) => {
             const color = categoryColor(cat.color);
-            const [, pairs] = categoryPairRange(cat.id);
-            const approx = Math.floor((TOTAL_HABITS * pairs) / PAIR_COUNT);
+            const [, catHabits] = categoryHabitRange(cat.id);
+            const catLevels = categoryLevelCount(cat.id);
             return (
               <Link key={cat.id} href={`/habits?cat=${cat.id}`} className="group block">
                 <Card className={cn("h-full gap-0 border-white/10 bg-card/50 py-5 transition-all duration-300 hover:-translate-y-1 hover:bg-card", color.border)}>
@@ -160,7 +157,9 @@ export default function HomePage() {
                     </span>
                     <h3 className="mt-1 text-sm font-bold leading-6">{cat.name}</h3>
                     <p className="text-xs leading-5 text-muted-foreground">{cat.tagline}</p>
-                    <p className={cn("mt-1 text-xs font-bold", color.text)}>حدود {faNum(approx)} عادت</p>
+                    <p className={cn("mt-1 text-xs font-bold", color.text)}>
+                      {faNum(catLevels)} سطح · {faNum(catHabits)} عادت
+                    </p>
                   </CardContent>
                 </Card>
               </Link>
@@ -236,7 +235,7 @@ export default function HomePage() {
               <span className="gradient-text">نسخه بهتر تو</span> است
             </h2>
             <p className="max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
-              یک عادت تصادفی بگیر؛ اگر نپسندیدی، یک میلیون گزینه دیگر منتظرت است.
+              یک عادت تصادفی بگیر؛ اگر نپسندیدی، صدها گزینه‌ی دیگر با سطح‌های متفاوت منتظرت است.
             </p>
             <RandomHabitButton size="lg" />
           </div>

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TOTAL_HABITS } from "@/lib/habit-engine";
 
 export function RandomHabitButton({
   size = "lg",
@@ -18,14 +19,14 @@ export function RandomHabitButton({
   const router = useRouter();
 
   const go = () => {
-    const id = Math.floor(Math.random() * 1_000_000) + 1;
+    const id = Math.floor(Math.random() * TOTAL_HABITS) + 1;
     router.push(`/habit/${id}`);
   };
 
   return (
     <Button size={size} variant={variant} onClick={go} className={className}>
       <Shuffle className="size-4" />
-      {label ?? "یک عادت تصادفی از یک میلیون عادت"}
+      {label ?? "یک عادت تصادفی از میان همه عادت‌ها"}
     </Button>
   );
 }

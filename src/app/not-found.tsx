@@ -9,7 +9,7 @@ export default function NotFound() {
       </span>
       <h1 className="text-2xl font-extrabold">این صفحه پیدا نشد</h1>
       <p className="text-sm leading-7 text-muted-foreground">
-        شاید لینک عادت اشتباه است؛ از میان یک میلیون عادت، یکی دیگر را امتحان کن.
+        شاید لینک عادت اشتباه است؛ از میان صدها عادت، یکی دیگر را امتحان کن.
       </p>
       <Link
         href="/"

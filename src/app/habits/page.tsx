@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 import { CATEGORIES } from "@/lib/habit-data";
-import { listCategoryHabits, categoryPairRange, TOTAL_HABITS, PAIR_COUNT } from "@/lib/habit-engine";
+import { listCategoryHabits, categoryHabitRange, categoryLevelCount } from "@/lib/habit-engine";
 import { HabitCard } from "@/components/habithubs/habit-card";
 import { CategoryIcon, categoryColor } from "@/components/habithubs/category-icon";
 import { RandomHabitButton } from "@/components/habithubs/random-habit-button";
@@ -33,10 +33,10 @@ export default async function ExplorePage({
   const category = CATEGORIES.find((c) => c.id === catId)!;
   const page = Math.max(1, parseInt(params.page ?? "1", 10) || 1);
 
-  const { habits, totalPairs, totalPages } = listCategoryHabits(catId, page, PER_PAGE);
+  const { habits, totalPages } = listCategoryHabits(catId, page, PER_PAGE);
   const color = categoryColor(category.color);
-  const [, pairs] = categoryPairRange(catId);
-  const approx = Math.floor((TOTAL_HABITS * pairs) / PAIR_COUNT);
+  const [, habitCount] = categoryHabitRange(catId);
+  const levelCount = categoryLevelCount(catId);
 
   const pageNumbers: number[] = [];
   const from = Math.max(1, page - 2);
@@ -84,7 +84,7 @@ export default async function ExplorePage({
           <div>
             <h1 className="text-xl font-extrabold sm:text-2xl">{category.name}</h1>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              {category.tagline} — {faNum(totalPairs)} ترکیب پایه، حدود {faNum(approx)} عادت
+              {category.tagline} — {faNum(levelCount)} سطح، {faNum(habitCount)} عادت
             </p>
           </div>
         </div>

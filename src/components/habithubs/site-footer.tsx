@@ -17,12 +17,12 @@ export function SiteFooter() {
             <Repeat className="size-4" strokeWidth={2.5} />
           </span>
           <span>
-            Habit<span className="gradient-text">Hub</span>
+            Habit<span className="gradient-text">Hubs</span>
           </span>
         </div>
 
         <p className="text-sm leading-7 text-muted-foreground">
-          یک میلیون عادت برای توسعه فردی — پیشرفتت فقط در مرورگر خودت ذخیره می‌شود؛
+          عادت‌هایی با سطح‌بندی واقعی برای توسعه فردی — پیشرفتت فقط در مرورگر خودت ذخیره می‌شود؛
           امن و خصوصی.
         </p>
 

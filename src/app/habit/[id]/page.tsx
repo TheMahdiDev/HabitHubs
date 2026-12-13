@@ -8,8 +8,10 @@ import {
   Hourglass,
   Quote,
   Hash,
+  Info,
+  Layers,
 } from "lucide-react";
-import { TOTAL_HABITS, getHabit, similarHabits } from "@/lib/habit-engine";
+import { TOTAL_HABITS, getHabit, getLevel, similarHabits, type Habit } from "@/lib/habit-engine";
 import { HabitCard } from "@/components/habithubs/habit-card";
 import { RandomHabitButton } from "@/components/habithubs/random-habit-button";
 import { ProgressTracker } from "@/components/habithubs/progress-tracker";
@@ -37,21 +39,31 @@ function parseId(raw: string): number {
   return n;
 }
 
+/** پارس پارامتر سطح؛ نامعتبر یا بیرون از بازه → سطح پیش‌فرض */
+function parseLvl(raw: string | undefined, habit: Habit): number | undefined {
+  const n = parseInt(raw ?? "", 10);
+  if (Number.isNaN(n) || n < 0 || n >= habit.levels.length) return undefined;
+  return n;
+}
+
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ lvl?: string }>;
 }): Promise<Metadata> {
-  const { id: rawId } = await params;
+  const [{ id: rawId }, sp] = await Promise.all([params, searchParams]);
   const id = parseId(rawId);
   if (id === 0) return { title: "عادت پیدا نشد" };
   const habit = getHabit(id);
+  const level = getLevel(habit, parseLvl(sp.lvl, habit));
   return {
-    title: `${habit.title} — عادت شماره ${faNum(habit.id)}`,
-    description: `${habit.description} ${habit.benefit}`,
+    title: `${level.title} — عادت شماره ${faNum(habit.id)}`,
+    description: `${habit.summary} ${habit.benefit}`,
     openGraph: {
-      title: `${habit.title} | HabitHubs`,
-      description: habit.description,
+      title: `${level.title} | HabitHubs`,
+      description: habit.summary,
       type: "website",
     },
   };
@@ -59,8 +71,10 @@ export async function generateMetadata({
 
 export default async function HabitPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ lvl?: string }>;
 }) {
   const { id: rawId } = await params;
   const id = parseId(rawId);
@@ -80,7 +94,10 @@ export default async function HabitPage({
     );
   }
 
+  const sp = await searchParams;
   const habit = getHabit(id);
+  const activeIdx = parseLvl(sp.lvl, habit) ?? habit.defaultLevel;
+  const level = getLevel(habit, activeIdx);
   const similar = similarHabits(habit, 3);
   const prevId = id > 1 ? id - 1 : TOTAL_HABITS;
   const nextId = id < TOTAL_HABITS ? id + 1 : 1;
@@ -121,10 +138,36 @@ export default async function HabitPage({
           {habit.title}
         </h1>
 
-        <p className="text-lg leading-9 text-muted-foreground">
-          <span className="font-bold text-foreground">برنامه: </span>
-          {habit.description}
-        </p>
+        {/* انتخاب سطح عادت */}
+        <div className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Layers className="size-4" />
+              سطح این عادت ({faNum(habit.levels.length)} سطح):
+            </span>
+            {habit.levels.map((l, i) => (
+              <Link
+                key={i}
+                href={`/habit/${habit.id}${i === habit.defaultLevel ? "" : `?lvl=${i}`}`}
+                className={cn(
+                  "inline-flex flex-col items-center rounded-xl border px-3 py-1.5 text-center transition-colors",
+                  i === activeIdx
+                    ? color.chip
+                    : "border-white/10 bg-white/5 text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <span className="text-xs font-bold">{l.measure}</span>
+                <span className="text-[10px] leading-4 opacity-80">
+                  سطح {faNum(i + 1)} · {l.difficulty.label}
+                </span>
+              </Link>
+            ))}
+          </div>
+          <p className="text-lg leading-9 text-muted-foreground">
+            <span className="font-bold text-foreground">برنامه‌ی فعلی: </span>
+            {level.title}
+          </p>
+        </div>
       </div>
 
       {/* جزئیات */}
@@ -151,6 +194,19 @@ export default async function HabitPage({
           </div>
         </div>
       </div>
+
+      {/* درباره این عادت — توضیح پنج‌خطی */}
+      <Card className="mb-6 gap-0 border-white/10 bg-card/50 py-5">
+        <CardContent className="px-6">
+          <div className="mb-3 flex items-center gap-2">
+            <Info className="size-5 text-primary" />
+            <h2 className="text-base font-bold">درباره این عادت</h2>
+          </div>
+          <p className="whitespace-pre-line text-sm leading-8 text-muted-foreground">
+            {habit.description}
+          </p>
+        </CardContent>
+      </Card>
 
       {/* نیت عادت */}
       <Card className="mb-6 gap-0 border-white/10 bg-card/50 py-5">
@@ -182,7 +238,7 @@ export default async function HabitPage({
               پیشرفت خودشان را شروع کنند.
             </p>
             <ShareButtons habit={habit} />
-            <ShareImageDialog habit={habit} />
+            <ShareImageDialog habit={habit} levelTitle={level.title} />
           </CardContent>
         </Card>
       </div>
