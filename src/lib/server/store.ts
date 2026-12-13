@@ -19,7 +19,13 @@ export const KV_ENABLED = Boolean(KV_URL && KV_TOKEN);
 const KV_DB_KEY = "habithubs:db:v1";
 const KV_SECRET_KEY = "habithubs:auth-secret";
 
-const DATA_DIR = path.join(process.cwd(), "data");
+/**
+ * مسیر داده‌ی حالت فایل: روی Vercel فقط /tmp نوشتنی است (و ماندگار نیست)؛
+ * در میزبانی خودپذیر از پوشه‌ی data/ پروژه استفاده می‌شود.
+ */
+const DATA_DIR = process.env.VERCEL
+  ? "/tmp/habithubs-data"
+  : path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "leaderboard.json");
 const SECRET_PATH = path.join(DATA_DIR, ".auth-secret");
 
@@ -80,11 +86,32 @@ function loadFromFile(): DB {
 }
 
 function saveToFile(db: DB) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmp = path.join(DATA_DIR, `.leaderboard-${crypto.randomBytes(6).toString("hex")}.tmp`);
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 2), "utf8");
-  fs.renameSync(tmp, DB_PATH);
-  fileCache = db;
+  fileCache = db; // حتی اگر نوشتن فایل ممکن نباشد، حافظه‌ی همین نمونه کار می‌کند
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const tmp = path.join(DATA_DIR, `.leaderboard-${crypto.randomBytes(6).toString("hex")}.tmp`);
+    fs.writeFileSync(tmp, JSON.stringify(db, null, 2), "utf8");
+    fs.renameSync(tmp, DB_PATH);
+  } catch {
+    // فایل‌سیستم نوشتنی نیست (مثل serverless بدون KV)؛ داده در حافظه می‌ماند
+  }
+}
+
+let memSecret: string | null = null;
+
+async function fileSecret(): Promise<string> {
+  if (memSecret) return memSecret;
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    if (!fs.existsSync(SECRET_PATH)) {
+      fs.writeFileSync(SECRET_PATH, crypto.randomBytes(32).toString("hex"), { mode: 0o600 });
+    }
+    memSecret = fs.readFileSync(SECRET_PATH, "utf8").trim();
+  } catch {
+    // فایل‌سیستم نوشتنی نیست؛ رمز موقتِ همین نمونه ساخته می‌شود
+    memSecret = crypto.randomBytes(32).toString("hex");
+  }
+  return memSecret;
 }
 
 async function load(): Promise<DB> {
@@ -125,11 +152,7 @@ export async function getSecret(): Promise<string> {
     await kvSet(KV_SECRET_KEY, secret).catch(() => {});
     return secret;
   }
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  if (!fs.existsSync(SECRET_PATH)) {
-    fs.writeFileSync(SECRET_PATH, crypto.randomBytes(32).toString("hex"), { mode: 0o600 });
-  }
-  return fs.readFileSync(SECRET_PATH, "utf8").trim();
+  return fileSecret();
 }
 
 export async function getUser(nameLower: string): Promise<Entry | undefined> {
